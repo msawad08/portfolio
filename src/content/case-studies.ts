@@ -23,7 +23,7 @@ export type CaseStudy = {
   outcomes: { value: string; label: string }[];
   outcomesAreProjected?: boolean;
   sourceUrl?: string;
-  openingStory?: {
+  openingStory: {
     title: string;
     summary: string;
     featureId: string;
@@ -142,6 +142,12 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "webgl-editor",
+    openingStory: {
+      title: "What if artists could configure the web experience themselves?",
+      summary:
+        "Artists needed to set up hotspots, animations, and product variants without a developer wiring every control. The Three.js editor generated JSON from the project files so the web interface could build matching controls from the same settings.",
+      featureId: "editing",
+    },
     number: "02",
     type: "CREATIVE TOOLING · WEBGL",
     title: "In-house WebGL framework & editor based on Three.js",
@@ -222,6 +228,12 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "homelane",
+    openingStory: {
+      title: "How do you keep a designer and client in the same room remotely?",
+      summary:
+        "Designers and clients needed to review the same evolving room without meeting on site. We used WebSockets to keep project state synchronized across browsers, so both could see changes in the shared 3D design.",
+      featureId: "collaboration",
+    },
     number: "03",
     type: "PRODUCT · REAL-TIME VISUALIZATION",
     title: "Interior design platform",
@@ -308,6 +320,12 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "geospatial",
+    openingStory: {
+      title: "How do you keep a million-point city responsive?",
+      summary:
+        "Drawing every object separately would add rendering overhead, especially when the camera pulled back. We merged geometry, used vector colors instead of assigning multiple materials, and adjusted detail with distance to support more than a million data points.",
+      featureId: "scale",
+    },
     number: "04",
     type: "SPATIAL DATA · PERFORMANCE",
     title: "Geospatial visualization",
@@ -376,6 +394,12 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "timesheet-ai",
+    openingStory: {
+      title: "How does a plain-language work note become a timesheet entry?",
+      summary:
+        "Instead of starting with a form, users describe what they worked on. A dedicated Fastify worker streams the parsed entry back to the browser, while a semantic search in PostgreSQL helps match the description to a project.",
+      featureId: "logging",
+    },
     sourceUrl: "https://github.com/msawad08/timesheet-ai",
     number: "05",
     type: "PERSONAL PROJECT · AI · MULTI-TENANT SAAS",

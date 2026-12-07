@@ -16,29 +16,38 @@ async function renderPortfolio(resumeUrl: string) {
 }
 
 describe("portfolio homepage", () => {
-  it("introduces the parallel-rendering story before the controls and selects streaming", async () => {
+  it("places the parallel-rendering story inside the selected project panel", async () => {
     const html = await renderPortfolio("");
     const story = html.indexOf("How do you run Unreal sessions in parallel?");
 
     expect(story).toBeGreaterThan(-1);
-    expect(story).toBeLessThan(html.indexOf('class="case-tabs"'));
+    expect(story).toBeGreaterThan(html.indexOf('id="case-panel"'));
+    expect(story).toBeLessThan(html.indexOf('id="case-map-title"'));
     expect(html).toContain('href="#case-map-title"');
     expect(html).toContain('id="case-map-title"');
     expect(html).toContain("<h4>Real-time rendering</h4>");
   });
 
-  it("opens other projects on their own first feature without the rendering story", () => {
-    const study = caseStudies.find(({ id }) => id === "timesheet-ai")!;
-    const html = renderToStaticMarkup(
-      createElement(CaseStudyExplorer, {
-        activeCaseId: study.id,
-        onCaseSelect: vi.fn(),
-      }),
-    );
+  it.each(caseStudies)(
+    "shows only the selected project's story and opens its matching feature: $id",
+    (study) => {
+      const html = renderToStaticMarkup(
+        createElement(CaseStudyExplorer, {
+          activeCaseId: study.id,
+          onCaseSelect: vi.fn(),
+        }),
+      );
+      const feature = study.features.find(
+        ({ id }) => id === study.openingStory.featureId,
+      );
 
-    expect(html).not.toContain('class="case-opening-story"');
-    expect(html).toContain(`<h4>${study.features[0].title}</h4>`);
-  });
+      expect(html).toContain(study.openingStory.title);
+      expect(html).toContain(`<h4>${feature?.title}</h4>`);
+      for (const other of caseStudies.filter(({ id }) => id !== study.id)) {
+        expect(html).not.toContain(other.openingStory.title);
+      }
+    },
+  );
   it("links to the on-page resume when no public PDF is configured", async () => {
     const html = await renderPortfolio("   ");
 

@@ -4,7 +4,6 @@ import { caseStudies } from "./case-studies";
 describe("case study content", () => {
   it("links every opening story to a feature represented in its system map", () => {
     for (const { openingStory, features, layers } of caseStudies) {
-      if (!openingStory) continue;
       expect(features.some(({ id }) => id === openingStory.featureId)).toBe(
         true,
       );

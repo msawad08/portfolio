@@ -10,3 +10,4 @@
 - Opened the architecture explorer with the parallel-rendering decision and linked it to the 3D map with the streaming feature selected. Verified map navigation and project switching in the browser; build, lint, and all nine tests passed.
 - Added a short, real Timesheet AI walkthrough to the backlog.
 - Added burnt terracotta to the featured result and the explorer story rule, leaving buttons and links unchanged. Build, formatting, and all nine tests passed.
+- Restyled the explorer in the warm portfolio palette while retaining the dark 3D viewport. Added a distinct engineering story to all five project panels and verified story switching, the map shortcut, and layouts down to 320px. Build, lint, and all 13 tests passed.

@@ -17,7 +17,7 @@ function CaseStudyExplorer({
   const { openingStory } = activeCase;
   const defaultFeature =
     activeCase.features.find(
-      (feature) => feature.id === openingStory?.featureId,
+      (feature) => feature.id === openingStory.featureId,
     ) ?? activeCase.features[0];
   const [featureSelection, setFeatureSelection] = useState({
     caseId: activeCase.id,
@@ -74,22 +74,7 @@ function CaseStudyExplorer({
               Architecture explorer
             </h2>
           </div>
-          {!openingStory && (
-            <p className="section-intro">
-              Select a component in the 3D map or feature list.
-            </p>
-          )}
         </div>
-
-        {openingStory && (
-          <div className="case-opening-story">
-            <h3>{openingStory.title}</h3>
-            <p>{openingStory.summary}</p>
-            <a className="text-action" href="#case-map-title">
-              Explore the 3D map <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-        )}
 
         <div className="case-tabs" role="group" aria-label="Selected projects">
           {caseStudies.map((study) => (
@@ -108,11 +93,15 @@ function CaseStudyExplorer({
           ))}
         </div>
 
-        <div className="case-panel" id="case-panel" aria-live="polite">
+        <div
+          className="case-panel"
+          id="case-panel"
+          aria-labelledby="case-title"
+        >
           <div className="case-panel-heading">
             <div>
               <p className="project-type">{activeCase.type}</p>
-              <h3>{activeCase.title}</h3>
+              <h3 id="case-title">{activeCase.title}</h3>
               <p className="case-summary">{activeCase.summary}</p>
               {activeCase.sourceUrl && (
                 <a
@@ -130,6 +119,18 @@ function CaseStudyExplorer({
               <strong>{activeCase.role}</strong>
               <span>{activeCase.period}</span>
             </div>
+          </div>
+
+          <div className="case-opening-story" aria-live="polite">
+            <h4>{openingStory.title}</h4>
+            <p>{openingStory.summary}</p>
+            <a
+              className="text-action"
+              href="#case-map-title"
+              onClick={() => selectFeature(openingStory.featureId)}
+            >
+              Explore this decision in 3D <span aria-hidden="true">↓</span>
+            </a>
           </div>
 
           <div className="case-explorer-grid">

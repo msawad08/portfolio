@@ -9,3 +9,4 @@
 - Verified the resume link and Timesheet AI case-study navigation in the browser. Build, lint, and all six tests passed.
 - Opened the architecture explorer with the parallel-rendering decision and linked it to the 3D map with the streaming feature selected. Verified map navigation and project switching in the browser; build, lint, and all nine tests passed.
 - Added a short, real Timesheet AI walkthrough to the backlog.
+- Added burnt terracotta to the featured result and the explorer story rule, leaving buttons and links unchanged. Build, formatting, and all nine tests passed.

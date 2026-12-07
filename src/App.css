@@ -314,6 +314,27 @@
   background: #182425;
   color: var(--text);
 }
+.case-opening-story {
+  max-width: 70ch;
+  margin-bottom: 32px;
+  padding-left: clamp(16px, 3vw, 32px);
+  border-left: 2px solid var(--accent);
+}
+.case-opening-story h3 {
+  margin: 0;
+  font: 600 clamp(26px, 4vw, 42px)/1.12 var(--heading);
+  letter-spacing: -0.035em;
+}
+.case-opening-story p {
+  margin: 12px 0 6px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.case-opening-story .text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .case-tabs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

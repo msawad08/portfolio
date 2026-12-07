@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import CaseStudyExplorer from "./components/CaseStudyExplorer";
 import { caseStudies } from "./content/case-studies";
 
 afterEach(() => {
@@ -15,6 +16,29 @@ async function renderPortfolio(resumeUrl: string) {
 }
 
 describe("portfolio homepage", () => {
+  it("introduces the parallel-rendering story before the controls and selects streaming", async () => {
+    const html = await renderPortfolio("");
+    const story = html.indexOf("How do you run Unreal sessions in parallel?");
+
+    expect(story).toBeGreaterThan(-1);
+    expect(story).toBeLessThan(html.indexOf('class="case-tabs"'));
+    expect(html).toContain('href="#case-map-title"');
+    expect(html).toContain('id="case-map-title"');
+    expect(html).toContain("<h4>Real-time rendering</h4>");
+  });
+
+  it("opens other projects on their own first feature without the rendering story", () => {
+    const study = caseStudies.find(({ id }) => id === "timesheet-ai")!;
+    const html = renderToStaticMarkup(
+      createElement(CaseStudyExplorer, {
+        activeCaseId: study.id,
+        onCaseSelect: vi.fn(),
+      }),
+    );
+
+    expect(html).not.toContain('class="case-opening-story"');
+    expect(html).toContain(`<h4>${study.features[0].title}</h4>`);
+  });
   it("links to the on-page resume when no public PDF is configured", async () => {
     const html = await renderPortfolio("   ");
 

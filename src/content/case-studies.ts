@@ -23,6 +23,11 @@ export type CaseStudy = {
   outcomes: { value: string; label: string }[];
   outcomesAreProjected?: boolean;
   sourceUrl?: string;
+  openingStory?: {
+    title: string;
+    summary: string;
+    featureId: string;
+  };
   features: CaseStudyFeature[];
   layers: CaseStudyLayer[];
 };
@@ -30,6 +35,12 @@ export type CaseStudy = {
 export const caseStudies: CaseStudy[] = [
   {
     id: "rendering-platform",
+    openingStory: {
+      title: "How do you run Unreal sessions in parallel?",
+      summary:
+        "Multiple users needed to configure scenes in the browser at the same time. We used Redis to manage Unreal instances and a WebSocket signaling server to connect each browser to its session. Unreal Pixel Streaming then sent the live view back over WebRTC.",
+      featureId: "streaming",
+    },
     number: "01",
     type: "PLATFORM · AI · REAL-TIME 3D",
     title: "AI-powered rendering platform",

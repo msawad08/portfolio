@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { caseStudies } from "./case-studies";
 
 describe("case study content", () => {
+  it("links every opening story to a feature represented in its system map", () => {
+    for (const { openingStory, features, layers } of caseStudies) {
+      if (!openingStory) continue;
+      expect(features.some(({ id }) => id === openingStory.featureId)).toBe(
+        true,
+      );
+      expect(
+        layers.some(({ featureId }) => featureId === openingStory.featureId),
+      ).toBe(true);
+    }
+  });
   it("has unique project and feature identifiers", () => {
     expect(new Set(caseStudies.map((study) => study.id)).size).toBe(
       caseStudies.length,

@@ -7,3 +7,5 @@
 - Added an always-visible resume link with an on-page fallback. GitHub Pages builds can use an optional public PDF URL; the private source PDF stays out of Git.
 - Deferred the story-led 3D explorer opening to the backlog.
 - Verified the resume link and Timesheet AI case-study navigation in the browser. Build, lint, and all six tests passed.
+- Opened the architecture explorer with the parallel-rendering decision and linked it to the 3D map with the streaming feature selected. Verified map navigation and project switching in the browser; build, lint, and all nine tests passed.
+- Added a short, real Timesheet AI walkthrough to the backlog.

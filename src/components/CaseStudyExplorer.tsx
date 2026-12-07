@@ -14,19 +14,24 @@ function CaseStudyExplorer({
 }: CaseStudyExplorerProps) {
   const activeCase =
     caseStudies.find((item) => item.id === activeCaseId) ?? caseStudies[0];
+  const { openingStory } = activeCase;
+  const defaultFeature =
+    activeCase.features.find(
+      (feature) => feature.id === openingStory?.featureId,
+    ) ?? activeCase.features[0];
   const [featureSelection, setFeatureSelection] = useState({
     caseId: activeCase.id,
-    featureId: activeCase.features[0].id,
+    featureId: defaultFeature.id,
   });
   const mapTriggerRef = useRef<HTMLDivElement>(null);
   const [shouldLoadMap, setShouldLoadMap] = useState(false);
   const activeFeatureId =
     featureSelection.caseId === activeCase.id
       ? featureSelection.featureId
-      : activeCase.features[0].id;
+      : defaultFeature.id;
   const activeFeature =
     activeCase.features.find((feature) => feature.id === activeFeatureId) ??
-    activeCase.features[0];
+    defaultFeature;
 
   const selectCase = (caseId: string) => {
     const nextCase = caseStudies.find((item) => item.id === caseId);
@@ -69,11 +74,22 @@ function CaseStudyExplorer({
               Architecture explorer
             </h2>
           </div>
-          <p className="section-intro">
-            Choose a project, then select a component in the 3D map or feature
-            list.
-          </p>
+          {!openingStory && (
+            <p className="section-intro">
+              Select a component in the 3D map or feature list.
+            </p>
+          )}
         </div>
+
+        {openingStory && (
+          <div className="case-opening-story">
+            <h3>{openingStory.title}</h3>
+            <p>{openingStory.summary}</p>
+            <a className="text-action" href="#case-map-title">
+              Explore the 3D map <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+        )}
 
         <div className="case-tabs" role="group" aria-label="Selected projects">
           {caseStudies.map((study) => (
@@ -118,7 +134,9 @@ function CaseStudyExplorer({
 
           <div className="case-explorer-grid">
             <div className="case-architecture">
-              <p className="mini-label">INTERACTIVE 3D · SELECT A FEATURE</p>
+              <h4 className="mini-label" id="case-map-title" tabIndex={-1}>
+                Interactive 3D map
+              </h4>
               <div ref={mapTriggerRef}>
                 {shouldLoadMap ? (
                   <Suspense

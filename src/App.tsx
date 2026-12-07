@@ -3,14 +3,19 @@ import CaseStudyExplorer from "./components/CaseStudyExplorer";
 import { caseStudies } from "./content/case-studies";
 import "./App.css";
 
-const resumeDownloadUrl = import.meta.env.VITE_RESUME_URL?.trim();
+const resumePdfUrl = import.meta.env.VITE_RESUME_URL?.trim();
+const resumeUrl = resumePdfUrl || "#resume";
+
+const [featuredStudy, ...otherStudies] = caseStudies;
 
 function App() {
-  const [activeCaseId, setActiveCaseId] = useState(caseStudies[0].id);
+  const [activeCaseId, setActiveCaseId] = useState(featuredStudy.id);
 
   const exploreCase = (caseId: string) => {
     setActiveCaseId(caseId);
-    document.getElementById("approach")?.scrollIntoView({ behavior: "smooth" });
+    const heading = document.getElementById("explorer-title");
+    heading?.focus({ preventScroll: true });
+    heading?.closest("section")?.scrollIntoView();
   };
 
   return (
@@ -24,16 +29,7 @@ function App() {
           <a href="#work">Work</a>
           <a href="#approach">Architecture</a>
           <a href="#about">About</a>
-          {resumeDownloadUrl && (
-            <a
-              href={resumeDownloadUrl}
-              target="_blank"
-              rel="noreferrer"
-              download
-            >
-              Resume
-            </a>
-          )}
+          <a href={resumeUrl}>Resume</a>
           <a href="#contact">Contact</a>
         </nav>
         <a
@@ -49,82 +45,47 @@ function App() {
       <main id="top">
         <section className="hero content-width" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="status-dot" /> SOFTWARE ARCHITECT · LEAD ENGINEER
-            </p>
+            <p className="eyebrow">Software architect &amp; lead engineer</p>
             <h1 id="hero-title">
-              Building systems that bring ideas <em>into focus.</em>
+              I build software for <em>AI and real-time 3D.</em>
             </h1>
             <p className="hero-summary">
-              Intelligent products across AI workflows, cloud platforms,
-              full-stack engineering, and real-time 3D.
+              I’m Mohammed Sawad, a lead engineer working across browser tools,
+              AI workflows, and cloud rendering infrastructure.
             </p>
             <div className="hero-actions">
               <a className="button button-primary" href="#work">
-                Selected Work <span aria-hidden="true">↓</span>
+                View selected work <span aria-hidden="true">↓</span>
               </a>
-              {resumeDownloadUrl && (
-                <a
-                  className="button button-outline"
-                  href={resumeDownloadUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  download
-                >
-                  Download Resume <span aria-hidden="true">↓</span>
-                </a>
-              )}
-            </div>
-            <div className="hero-socials" aria-label="Public profiles">
-              <a
-                href="https://github.com/msawad08"
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub <span aria-hidden="true">↗</span>
-              </a>
-              <a
-                href="https://www.linkedin.com/in/mohammed-sawad/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                LinkedIn <span aria-hidden="true">↗</span>
+              <a className="button button-outline" href={resumeUrl}>
+                {resumePdfUrl ? "View resume (PDF)" : "View resume"}
               </a>
             </div>
           </div>
-          <div className="hero-visual" aria-label="Select a project to explore">
-            <div className="hero-project-orbit orbit-one" aria-hidden="true" />
-            <div className="hero-project-orbit orbit-two" aria-hidden="true" />
-            <div className="hero-project-core" aria-hidden="true">
-              <span>MS</span>
-              <strong>
-                BUILD
-                <br />· EXPLORE ·<br />
-                ENGINEER
-              </strong>
-            </div>
-            {caseStudies.map((study, index) => (
-              <button
-                key={study.id}
-                type="button"
-                className={`hero-project-node hero-project-node-${index + 1}`}
-                aria-label={`Explore ${study.title}`}
-                onClick={() => exploreCase(study.id)}
-              >
-                <span>{study.number}</span>
-                {study.title}
-              </button>
-            ))}
-            <span className="visual-coordinate">
-              SELECT A PROJECT · EXPLORE ITS SYSTEM
-            </span>
-          </div>
-          <div className="hero-foot">
-            <span>Independent thinking, end-to-end execution.</span>
-            <span className="hero-foot-right">
-              Scroll to explore <span aria-hidden="true">⌄</span>
-            </span>
-          </div>
+          <figure className="hero-visual">
+            <figcaption>How a browser session reaches Unreal Engine</figcaption>
+            <ol className="render-flow">
+              <li>
+                <strong>Configure the scene</strong>
+                <span>React web app</span>
+              </li>
+              <li>
+                <strong>Connect to a cloud session</strong>
+                <span>AWS · WebRTC</span>
+              </li>
+              <li>
+                <strong>Stream the render back</strong>
+                <span>Unreal Pixel Streaming</span>
+              </li>
+            </ol>
+            <button
+              className="text-action"
+              type="button"
+              onClick={() => exploreCase(featuredStudy.id)}
+            >
+              Explore the rendering system <span aria-hidden="true">↗</span>
+            </button>
+          </figure>
         </section>
 
         <section
@@ -134,83 +95,57 @@ function App() {
         >
           <div className="content-width">
             <div className="section-heading">
+              <h2 id="work-title">Selected work</h2>
+            </div>
+            <article className="featured-project">
               <div>
-                <p className="eyebrow">
-                  SELECTED WORK <span className="eyebrow-line" />
+                <p className="project-type">{featuredStudy.type}</p>
+                <h3>{featuredStudy.title}</h3>
+                <p>{featuredStudy.summary}</p>
+                <p>
+                  I led technical direction across the web platform, AI
+                  orchestration, and cloud rendering infrastructure.
                 </p>
-                <h2 id="work-title">
-                  Complex products, practical engineering.
-                </h2>
+                <button
+                  className="text-action"
+                  type="button"
+                  onClick={() => exploreCase(featuredStudy.id)}
+                >
+                  Read the case study <span aria-hidden="true">↗</span>
+                </button>
               </div>
-              <p className="section-intro">
-                Select a project below to explore the systems, features, and
-                engineering work behind it.
-              </p>
-            </div>
+              <dl className="featured-outcome">
+                <dt>{featuredStudy.outcomes[0].label}</dt>
+                <dd>{featuredStudy.outcomes[0].value}</dd>
+              </dl>
+            </article>
             <div className="project-list">
-              {caseStudies.map((study) => (
-                <article className="project-row" key={study.id}>
-                  <span className="project-number">{study.number}</span>
-                  <div className="project-main">
-                    <p className="project-type">{study.type}</p>
-                    <h3>{study.title}</h3>
-                    <p>{study.summary}</p>
-                    {study.id === "timesheet-ai" && (
-                      <a
-                        className="project-source-link"
-                        href="https://github.com/msawad08/timesheet-ai"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        View source repository <span aria-hidden="true">↗</span>
-                      </a>
-                    )}
-                    {study.outcomes.length > 0 && (
-                      <>
+              {otherStudies.map((study) => {
+                const outcome = study.outcomes[0];
+
+                return (
+                  <article className="project-row" key={study.id}>
+                    <div className="project-main">
+                      <h3>{study.title}</h3>
+                      <p>{study.summary}</p>
+                      <p className="project-result">
                         {study.outcomesAreProjected && (
-                          <p className="outcomes-status">
-                            PROJECTED OUTCOMES · DESIGN GOALS
-                          </p>
+                          <span>Design goal: </span>
                         )}
-                        <div
-                          className="impact-stats"
-                          aria-label={
-                            study.outcomesAreProjected
-                              ? "Projected outcomes"
-                              : "Project outcomes"
-                          }
-                        >
-                          {study.outcomes.map((outcome) => (
-                            <div key={outcome.value}>
-                              <strong>{outcome.value}</strong>
-                              <span>{outcome.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                    <ul className="tag-list" aria-label="Project technologies">
-                      {study.technologies.map((technology) => (
-                        <li key={technology}>{technology}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <button
-                    className="project-link"
-                    type="button"
-                    aria-label={`Explore ${study.title}`}
-                    onClick={() => exploreCase(study.id)}
-                  >
-                    <span aria-hidden="true">↗</span>
-                  </button>
-                </article>
-              ))}
-            </div>
-            <div className="projects-caption">
-              <span>01 — 05</span>
-              <span>
-                Selected work across platforms, products, and applied AI.
-              </span>
+                        <strong>{outcome.value}</strong> {outcome.label}
+                      </p>
+                    </div>
+                    <button
+                      className="text-action"
+                      type="button"
+                      aria-label={"Explore " + study.title}
+                      onClick={() => exploreCase(study.id)}
+                    >
+                      Case study <span aria-hidden="true">&#8599;</span>
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -227,60 +162,26 @@ function App() {
         >
           <div className="content-width about-grid">
             <div>
-              <p className="eyebrow">
-                A LITTLE CONTEXT <span className="eyebrow-line" />
-              </p>
-              <h2 id="about-title">
-                From system design to the details that make it work.
-              </h2>
+              <h2 id="about-title">About me</h2>
             </div>
             <div className="about-copy">
               <p>
-                Software architect and engineer with 9+ years of experience
-                building products across real-time 3D, full-stack systems, and
-                applied AI. Experience spans the underlying architecture through
-                to the product experience.
+                I’ve spent more than nine years building software, from WebGL
+                editors and collaborative design tools to AI workflows and cloud
+                rendering platforms.
               </p>
-              <p>
-                Focus areas include AI orchestration, rendering platforms,
-                browser tooling, interior-design collaboration, asset pipelines,
-                and large-scale geospatial visualization.
-              </p>
-              <div className="strength-grid">
-                <div>
-                  <span>01</span>
-                  <strong>AI &amp; workflow systems</strong>
-                </div>
-                <div>
-                  <span>02</span>
-                  <strong>Real-time 3D platforms</strong>
-                </div>
-                <div>
-                  <span>03</span>
-                  <strong>Cloud &amp; distributed systems</strong>
-                </div>
-                <div>
-                  <span>04</span>
-                  <strong>Product engineering</strong>
-                </div>
-              </div>
             </div>
           </div>
         </section>
 
         <section
           className="experience-section section-pad"
+          id="resume"
           aria-labelledby="experience-title"
         >
           <div className="content-width experience-grid">
             <div>
-              <p className="eyebrow">
-                EXPERIENCE <span className="eyebrow-line" />
-              </p>
-              <h2 id="experience-title">A career in building what’s next.</h2>
-              <p className="section-intro">
-                A timeline of teams, roles, and products across the career.
-              </p>
+              <h2 id="experience-title">Resume</h2>
             </div>
             <ol className="timeline">
               <li>
@@ -341,20 +242,10 @@ function App() {
         >
           <div className="content-width">
             <div className="section-heading">
-              <div>
-                <p className="eyebrow">
-                  MORE PROJECTS <span className="eyebrow-line" />
-                </p>
-                <h2 id="other-apps-title">Other apps.</h2>
-              </div>
-              <p className="section-intro">
-                Additional app projects alongside the featured engineering case
-                studies.
-              </p>
+              <h2 id="other-apps-title">Other apps</h2>
             </div>
             <div className="other-apps-grid">
               <article className="other-app-card">
-                <span className="project-number">01</span>
                 <div>
                   <h3>Quran Kannada</h3>
                   <p>
@@ -387,7 +278,6 @@ function App() {
                 </div>
               </article>
               <article className="other-app-card">
-                <span className="project-number">02</span>
                 <div>
                   <h3>Manqoos Mawlid</h3>
                   <p>
@@ -422,17 +312,7 @@ function App() {
           aria-labelledby="contact-title"
         >
           <div className="content-width contact-inner">
-            <div className="contact-orbit" aria-hidden="true">
-              <span>MS</span>
-            </div>
-            <p className="eyebrow">NEXT CHAPTER</p>
-            <h2 id="contact-title">
-              Let’s make the complex <em>feel clear.</em>
-            </h2>
-            <p>
-              For architecture, platform, or hands-on engineering conversations,
-              find me here.
-            </p>
+            <h2 id="contact-title">Get in touch</h2>
             <div className="contact-actions">
               <a
                 className="button button-primary"
@@ -460,10 +340,7 @@ function App() {
           <span className="wordmark-mark">MS</span>
           <span>Mohammed Sawad</span>
         </a>
-        <span>
-          Designed &amp; built for the web ·{" "}
-          <span className="footer-year">2026</span>
-        </span>
+        <span>© 2026</span>
         <a href="#top" className="back-top">
           Back to top ↑
         </a>

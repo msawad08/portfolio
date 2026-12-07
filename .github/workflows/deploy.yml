@@ -40,6 +40,8 @@ jobs:
         run: npm test -- --run
 
       - name: Build site
+        env:
+          VITE_RESUME_URL: ${{ vars.VITE_RESUME_URL }}
         run: npm run build
 
       - name: Upload Pages artifact

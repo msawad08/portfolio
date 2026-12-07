@@ -65,14 +65,13 @@ function CaseStudyExplorer({
       <div className="content-width">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">
-              HOW THE WORK FITS TOGETHER <span className="eyebrow-line" />
-            </p>
-            <h2 id="explorer-title">Explore the work behind the features.</h2>
+            <h2 id="explorer-title" tabIndex={-1}>
+              Architecture explorer
+            </h2>
           </div>
           <p className="section-intro">
-            Choose a project, then explore its system areas in 3D or use the
-            feature list to explore its capabilities and engineering details.
+            Choose a project, then select a component in the 3D map or feature
+            list.
           </p>
         </div>
 
@@ -99,6 +98,16 @@ function CaseStudyExplorer({
               <p className="project-type">{activeCase.type}</p>
               <h3>{activeCase.title}</h3>
               <p className="case-summary">{activeCase.summary}</p>
+              {activeCase.sourceUrl && (
+                <a
+                  className="project-source-link"
+                  href={activeCase.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View source repository <span aria-hidden="true">&#8599;</span>
+                </a>
+              )}
             </div>
             <div className="case-period">
               <span>ROLE &amp; PERIOD</span>

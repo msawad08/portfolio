@@ -22,13 +22,14 @@ export type CaseStudy = {
   technologies: string[];
   outcomes: { value: string; label: string }[];
   outcomesAreProjected?: boolean;
+  sourceUrl?: string;
   features: CaseStudyFeature[];
   layers: CaseStudyLayer[];
 };
 
 export const caseStudies: CaseStudy[] = [
   {
-    id: "omni-3d",
+    id: "rendering-platform",
     number: "01",
     type: "PLATFORM · AI · REAL-TIME 3D",
     title: "AI-powered rendering platform",
@@ -364,6 +365,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "timesheet-ai",
+    sourceUrl: "https://github.com/msawad08/timesheet-ai",
     number: "05",
     type: "PERSONAL PROJECT · AI · MULTI-TENANT SAAS",
     title: "Timesheet AI",

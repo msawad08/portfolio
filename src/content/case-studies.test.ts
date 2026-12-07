@@ -21,7 +21,7 @@ describe("case study content", () => {
 
   it("includes each featured project and the measured interior outcomes", () => {
     expect(caseStudies.map((study) => study.id)).toEqual([
-      "omni-3d",
+      "rendering-platform",
       "webgl-editor",
       "homelane",
       "geospatial",

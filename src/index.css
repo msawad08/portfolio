@@ -1,26 +1,23 @@
 :root {
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
-  color: #e7e9e4;
-  background: #121512;
+  font-family: "Instrument Sans", "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  --bg: #121512;
-  --surface: #191d19;
-  --surface-soft: #202520;
-  --line: #30372f;
-  --line-bright: #454d43;
-  --text: #e7e9e4;
-  --muted: #9ba398;
-  --quiet: #687166;
-  --accent: #c7ef79;
-  --accent-deep: #9bc94a;
-  --warm: #dda96e;
+  --bg: #faf8f1;
+  --surface: #f0eee4;
+  --line: #cfcdc0;
+  --line-bright: #969889;
+  --text: #20261e;
+  --muted: #50584d;
+  --accent: #31593f;
+  --accent-deep: #22442f;
   --mono: "Cascadia Code", "Consolas", monospace;
-  --heading: "Avenir Next", "Segoe UI", sans-serif;
+  --heading: "Bricolage Grotesque", "Instrument Sans", "Segoe UI", sans-serif;
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
 }
@@ -30,7 +27,6 @@
 }
 body {
   margin: 0;
-  min-width: 320px;
   background: var(--bg);
 }
 button,
@@ -52,8 +48,8 @@ select:focus-visible {
   outline-offset: 4px;
 }
 ::selection {
-  color: #10140b;
-  background: var(--accent);
+  color: #faf8f1;
+  background: #31593f;
 }
 
 @media (prefers-reduced-motion: reduce) {

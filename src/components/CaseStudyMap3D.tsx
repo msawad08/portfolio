@@ -660,12 +660,12 @@ function CaseStudyMap3D({
       : null;
     camera.position.set(
       0,
-      caseId === "omni-3d"
+      caseId === "rendering-platform"
         ? 3.1
         : parisCameraHeight
           ? 0.05 + parisCameraHeight
           : 3.45,
-      caseId === "omni-3d"
+      caseId === "rendering-platform"
         ? 8.2
         : parisCameraDistance && parisCameraHeight
           ? Math.sqrt(parisCameraDistance ** 2 - parisCameraHeight ** 2)
@@ -681,7 +681,7 @@ function CaseStudyMap3D({
     const map = new THREE.Group();
     scene.add(map);
     mapRef.current = map;
-    if (caseId === "omni-3d") addCarStudio(map);
+    if (caseId === "rendering-platform") addCarStudio(map);
     if (caseId === "homelane") addInteriorRoom(map);
     const parisProjection = caseId === "geospatial" ? addParisCity(map) : null;
     if (caseId === "timesheet-ai") addOfficeDesk(map);
@@ -733,7 +733,7 @@ function CaseStudyMap3D({
       const angle = (index / features.length) * Math.PI * 2 - Math.PI / 2;
       const node = new THREE.Group();
       let nodeParent = map;
-      if (caseId === "omni-3d") {
+      if (caseId === "rendering-platform") {
         const studioPositions: [number, number, number][] = [
           [0, -0.5, 0],
           [2.2, -0.52, 0.95],
@@ -785,7 +785,7 @@ function CaseStudyMap3D({
       node.userData.label = feature.title;
       node.userData.baseY = node.position.y;
 
-      if (caseId === "omni-3d") {
+      if (caseId === "rendering-platform") {
         node.add(createOmniFeature(index));
         if (index === 0) {
           modelTargets.push({
@@ -875,7 +875,7 @@ function CaseStudyMap3D({
       if (label) label.visible = false;
       if (label) {
         label.position.y =
-          caseId === "geospatial" ? 1.85 : caseId === "omni-3d" ? 1.65 : 1.35;
+          caseId === "geospatial" ? 1.85 : caseId === "rendering-platform" ? 1.65 : 1.35;
         node.userData.hoverLabel = label;
         node.add(label);
       }
@@ -954,20 +954,20 @@ function CaseStudyMap3D({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(
       0,
-      caseId === "geospatial" ? 0.05 : caseId === "omni-3d" ? 0.05 : 0.55,
+      caseId === "geospatial" ? 0.05 : caseId === "rendering-platform" ? 0.05 : 0.55,
       0,
     );
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enablePan = false;
     controls.minDistance =
-      caseId === "omni-3d"
+      caseId === "rendering-platform"
         ? 7.5
         : parisCameraDistance
           ? parisCameraDistance * 0.82
           : 6.5;
     controls.maxDistance =
-      caseId === "omni-3d"
+      caseId === "rendering-platform"
         ? 11
         : parisCameraDistance
           ? parisCameraDistance * 1.45

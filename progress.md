@@ -1,0 +1,9 @@
+# Portfolio progress
+
+## December 7, 2026
+
+- Redesigned the homepage around a rendering workflow diagram and a featured engineering case study. Kept the rendering platform generically named and used no company screenshots.
+- Simplified the selected-work rows and kept the full technology stacks and the Timesheet AI source link in the case-study explorer.
+- Added an always-visible resume link with an on-page fallback. GitHub Pages builds can use an optional public PDF URL; the private source PDF stays out of Git.
+- Deferred the story-led 3D explorer opening to the backlog.
+- Verified the resume link and Timesheet AI case-study navigation in the browser. Build, lint, and all six tests passed.

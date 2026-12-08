@@ -1,4 +1,4 @@
-import * as THREE from "three";
+﻿import * as THREE from "three";
 
 type Point = [number, number, number];
 type Hotspot = { label: string; position: Point; description: string };
@@ -6,72 +6,98 @@ type Hotspot = { label: string; position: Point; description: string };
 export const productStudio = {
   finishes: [
     {
-      label: "Forest enamel",
-      color: "#284738",
-      roughness: 0.26,
-      metalness: 0.26,
-      coat: 0.78,
+      label: "Forest green",
+      color: "#335947",
+      roughness: 0.31,
+      metalness: 0.42,
+      coat: 0.42,
     },
     {
-      label: "Brushed brass",
-      color: "#bd9060",
-      roughness: 0.34,
-      metalness: 0.85,
-      coat: 0.15,
+      label: "Graphite",
+      color: "#3a4048",
+      roughness: 0.38,
+      metalness: 0.54,
+      coat: 0.2,
     },
     {
-      label: "Chalk ceramic",
-      color: "#e5d7bd",
-      roughness: 0.49,
-      metalness: 0,
-      coat: 0.26,
+      label: "Warm ivory",
+      color: "#e3d6bb",
+      roughness: 0.42,
+      metalness: 0.16,
+      coat: 0.3,
     },
   ],
   accessories: [
-    { id: "none", label: "None" },
-    { id: "tray", label: "Walnut catchall" },
-    { id: "diffuser", label: "Frosted diffuser" },
+    { id: "none", label: "No accessory", preview: "×" },
+    { id: "mic", label: "Boom microphone", preview: "↳" },
+    { id: "cable", label: "Braided cable", preview: "∿" },
   ],
   cameras: [
-    { label: "Studio", position: [4, 3.05, 5.6], target: [0, 0.65, 0] },
-    { label: "Side profile", position: [5.4, 1.8, 0.75], target: [0, 0.7, 0] },
     {
-      label: "Shade detail",
-      position: [2.2, 2.1, 2.7],
-      target: [0.43, 1.48, 0],
+      label: "Three-quarter view",
+      preview: "◩",
+      position: [2.8, 2.12, 5.35],
+      target: [0, 0.83, 0],
     },
-  ] satisfies { label: string; position: Point; target: Point }[],
+    {
+      label: "Front view",
+      preview: "▣",
+      position: [0, 1.6, 5.4],
+      target: [0, 0.84, 0],
+    },
+    {
+      label: "Ear cup detail",
+      preview: "⊕",
+      position: [3.3, 1.58, 2.1],
+      target: [0.65, 0.68, 0],
+    },
+  ] satisfies {
+    label: string;
+    preview: string;
+    position: Point;
+    target: Point;
+  }[],
   hotspots: {
     editing: {
-      label: "Shade",
-      position: [0.85, 1.9, 0.48],
-      description: "The shade and base share the selected finish.",
+      label: "Ear cup finish",
+      position: [1.06, 0.68, 0.29],
+      description:
+        "Both outer cups and the headband share the selected finish.",
     },
     collaboration: {
-      label: "Accessory",
-      position: [-1.05, 0.15, 0.68],
+      label: "Accessory port",
+      position: [-1.03, 0.37, 0.32],
       description:
-        "Accessory visibility and its interface control come from the same configuration.",
+        "The boom microphone and cable use the same mount. Their visibility updates when you change the accessory.",
     },
     ownership: {
-      label: "Hinge",
-      position: [-0.2, 0.94, 0.43],
-      description: "This inspection point is attached to the articulated stem.",
+      label: "Headband",
+      position: [0, 1.91, 0.13],
+      description:
+        "The metal band and soft inner padding use separate materials.",
     },
   } as Readonly<Record<string, Hotspot>>,
 };
 
 export function createProductStudio(map: THREE.Group) {
   const finish = new THREE.MeshPhysicalMaterial({ clearcoatRoughness: 0.24 });
-  finish.name = "Lamp finish";
-  const hardware = new THREE.MeshStandardMaterial({
-    color: "#ab8d65",
-    metalness: 0.84,
-    roughness: 0.3,
+  finish.name = "Headphone finish";
+  const metal = new THREE.MeshStandardMaterial({
+    color: "#9b9388",
+    metalness: 0.88,
+    roughness: 0.31,
   });
-  const ceramic = new THREE.MeshStandardMaterial({
-    color: "#c5b49d",
-    roughness: 0.82,
+  const padding = new THREE.MeshStandardMaterial({
+    color: "#272523",
+    roughness: 0.9,
+  });
+  const fabric = new THREE.MeshStandardMaterial({
+    color: "#393735",
+    roughness: 1,
+  });
+  const base = new THREE.MeshStandardMaterial({
+    color: "#b7a388",
+    roughness: 0.85,
   });
 
   function place(
@@ -85,109 +111,99 @@ export function createProductStudio(map: THREE.Group) {
     return mesh;
   }
 
-  const lathe = (profile: [number, number][]) =>
-    new THREE.LatheGeometry(
-      profile.map(([x, y]) => new THREE.Vector2(x, y)),
-      64,
+  function tube(points: Point[], radius: number, material: THREE.Material) {
+    const curve = new THREE.CatmullRomCurve3(
+      points.map((point) => new THREE.Vector3(...point)),
     );
-
-  place(
-    new THREE.CylinderGeometry(2.12, 2.18, 0.19, 64),
-    ceramic,
-    [0, -0.4, 0],
-  );
-  place(
-    lathe([
-      [0, 0],
-      [0.48, 0],
-      [0.53, 0.04],
-      [0.52, 0.12],
-      [0.46, 0.16],
-      [0, 0.16],
-    ]),
-    finish,
-    [-0.34, -0.3, 0],
-  );
-  place(
-    new THREE.CylinderGeometry(0.15, 0.17, 0.07, 40),
-    hardware,
-    [-0.34, -0.11, 0],
-  );
-
-  for (const [start, end] of [
-    [new THREE.Vector3(-0.34, -0.1, 0), new THREE.Vector3(-0.28, 0.96, 0)],
-    [new THREE.Vector3(-0.28, 0.96, 0), new THREE.Vector3(0.48, 1.84, 0)],
-  ]) {
-    const direction = end.clone().sub(start);
-    const midpoint = start.clone().add(end).multiplyScalar(0.5);
-    const stem = place(
-      new THREE.CylinderGeometry(0.049, 0.055, direction.length(), 24),
-      hardware,
-      [midpoint.x, midpoint.y, midpoint.z],
-    );
-    stem.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      direction.normalize(),
+    return place(
+      new THREE.TubeGeometry(curve, 36, radius, 10, false),
+      material,
+      [0, 0, 0],
     );
   }
-  const hinge = place(
-    new THREE.CylinderGeometry(0.126, 0.126, 0.17, 32),
-    hardware,
-    [-0.28, 0.96, 0],
-  );
-  hinge.rotation.x = Math.PI / 2;
-  place(
-    lathe([
-      [0.57, 0],
-      [0.56, 0.04],
-      [0.44, 0.15],
-      [0.29, 0.26],
-      [0.13, 0.31],
-      [0, 0.31],
-      [0, 0.28],
-      [0.13, 0.28],
-      [0.54, 0],
-      [0.57, 0],
-    ]),
-    finish,
-    [0.48, 1.54, 0],
-  );
-  place(
-    new THREE.SphereGeometry(0.135, 32, 16),
-    new THREE.MeshStandardMaterial({
-      color: "#fff1d3",
-      emissive: "#ffc97c",
-      emissiveIntensity: 0.65,
-    }),
-    [0.48, 1.53, 0],
-  );
 
-  const accessories = {
-    tray: place(
-      lathe([
-        [0, 0],
-        [0.35, 0],
-        [0.4, 0.08],
-        [0.37, 0.1],
-        [0.31, 0.04],
-        [0, 0.04],
-      ]),
-      new THREE.MeshStandardMaterial({ color: "#775038", roughness: 0.58 }),
-      [-1.07, -0.3, 0.58],
-    ),
-    diffuser: place(
-      new THREE.CylinderGeometry(0.52, 0.52, 0.035, 64),
-      new THREE.MeshPhysicalMaterial({
-        color: "#f0e8d7",
-        roughness: 0.52,
-        emissive: "#d8a861",
-        emissiveIntensity: 0.2,
-      }),
-      [0.48, 1.53, 0],
-    ),
-  };
-  accessories.tray.name = "Walnut catchall";
-  accessories.diffuser.name = "Frosted diffuser";
+  place(new THREE.CylinderGeometry(1.68, 1.75, 0.18, 64), base, [0, 0.03, 0]);
+  const band = place(
+    new THREE.TorusGeometry(0.89, 0.063, 20, 72, Math.PI),
+    finish,
+    [0, 0.94, 0],
+  );
+  band.scale.z = 2.2;
+  const lining = place(
+    new THREE.TorusGeometry(0.82, 0.055, 16, 56, Math.PI),
+    padding,
+    [0, 0.94, 0],
+  );
+  lining.scale.z = 1.9;
+
+  for (const side of [-1, 1]) {
+    const slider = place(
+      new THREE.CylinderGeometry(0.068, 0.079, 0.34, 24),
+      metal,
+      [side * 0.89, 0.91, 0],
+    );
+    slider.rotation.z = -side * 0.09;
+    const shell = place(
+      new THREE.CylinderGeometry(0.37, 0.405, 0.24, 56),
+      finish,
+      [side * 0.93, 0.63, 0],
+    );
+    shell.rotation.z = (-side * Math.PI) / 2;
+    shell.scale.x = 1.18;
+    const trim = place(new THREE.TorusGeometry(0.374, 0.017, 12, 64), metal, [
+      side * 1.047,
+      0.63,
+      0,
+    ]);
+    trim.rotation.y = Math.PI / 2;
+    trim.scale.y = 1.15;
+    const cushion = place(
+      new THREE.TorusGeometry(0.294, 0.109, 20, 56),
+      padding,
+      [side * 0.755, 0.63, 0],
+    );
+    cushion.rotation.y = Math.PI / 2;
+    cushion.scale.y = 1.17;
+    const speaker = place(
+      new THREE.CylinderGeometry(0.23, 0.23, 0.035, 40),
+      fabric,
+      [side * 0.76, 0.63, 0],
+    );
+    speaker.rotation.z = Math.PI / 2;
+    speaker.scale.x = 1.13;
+  }
+
+  const mic = tube(
+    [
+      [-1.02, 0.34, 0.18],
+      [-1.06, 0.27, 0.49],
+      [-0.9, 0.27, 0.74],
+      [-0.57, 0.32, 0.9],
+    ],
+    0.026,
+    metal,
+  );
+  mic.name = "Boom microphone";
+  const micTip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.053, 20, 12),
+    fabric,
+  );
+  micTip.position.set(-0.57, 0.32, 0.9);
+  micTip.scale.set(1.5, 0.8, 0.8);
+  mic.add(micTip);
+  const cable = tube(
+    [
+      [-1.02, 0.34, 0.18],
+      [-1.12, 0.15, 0.37],
+      [-0.97, 0.16, 0.76],
+      [-0.54, 0.15, 1.06],
+      [-0.1, 0.15, 1.05],
+      [0.18, 0.15, 0.88],
+    ],
+    0.023,
+    padding,
+  );
+  cable.name = "Braided cable";
 
   return {
     setFinish(index: number) {
@@ -199,8 +215,8 @@ export function createProductStudio(map: THREE.Group) {
     },
     setAccessory(index: number) {
       const { id } = productStudio.accessories[index];
-      accessories.tray.visible = id === "tray";
-      accessories.diffuser.visible = id === "diffuser";
+      mic.visible = id === "mic";
+      cable.visible = id === "cable";
     },
   };
 }

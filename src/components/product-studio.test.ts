@@ -16,10 +16,12 @@ describe("product studio", () => {
     const scene = createProductStudio(group);
     const parts = group.children.filter(
       (part) =>
-        part instanceof THREE.Mesh && part.material.name === "Lamp finish",
+        part instanceof THREE.Mesh && part.material.name === "Headphone finish",
     ) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[];
-    expect(parts).toHaveLength(2);
-    expect(parts[0].material).toBe(parts[1].material);
+    expect(parts).toHaveLength(3);
+    expect(parts.every(({ material }) => material === parts[0].material)).toBe(
+      true,
+    );
 
     productStudio.finishes.forEach((preset, index) => {
       scene.setFinish(index);
@@ -35,15 +37,15 @@ describe("product studio", () => {
   it("shows only the accessory selected in the configuration", () => {
     const group = new THREE.Group();
     const scene = createProductStudio(group);
-    const tray = group.getObjectByName("Walnut catchall");
-    const diffuser = group.getObjectByName("Frosted diffuser");
-    expect(tray).toBeDefined();
-    expect(diffuser).toBeDefined();
+    const mic = group.getObjectByName("Boom microphone");
+    const cable = group.getObjectByName("Braided cable");
+    expect(mic).toBeDefined();
+    expect(cable).toBeDefined();
 
     productStudio.accessories.forEach(({ id }, index) => {
       scene.setAccessory(index);
-      expect(tray?.visible).toBe(id === "tray");
-      expect(diffuser?.visible).toBe(id === "diffuser");
+      expect(mic?.visible).toBe(id === "mic");
+      expect(cable?.visible).toBe(id === "cable");
     });
   });
 });

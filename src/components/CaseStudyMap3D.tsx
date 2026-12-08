@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import carModelUrl from "../assets/3d-models/low-poly_toyota_corolla_e80_sedan.glb?url";
 import cameraModelUrl from "../assets/3d-models/camera.glb?url";
 import eiffelModelUrl from "../assets/3d-models/Eiffel.glb?url";
+import ProductStudioControls from "./ProductStudioControls";
 import { createProductStudio, productStudio } from "./product-studio";
 import type { CaseStudyFeature } from "../content/case-studies";
 import {
@@ -587,9 +588,10 @@ function CaseStudyMap3D({
   const featureCallbackRef = useRef(onFeatureSelect);
   const activeFeatureRef = useRef(activeFeatureId);
   const [isPaused, setIsPaused] = useState(false);
-  const [finishIndex, setFinishIndex] = useState(0);
-  const [accessoryIndex, setAccessoryIndex] = useState(0);
-  const [cameraIndex, setCameraIndex] = useState(0);
+  const [studioSelections, setStudioSelections] = useState<
+    [number, number, number]
+  >([0, 0, 0]);
+  const hotspotElements = useRef<Record<string, HTMLButtonElement | null>>({});
   const studioActionsRef = useRef<{
     setFinish: (index: number) => void;
     setAccessory: (index: number) => void;
@@ -772,12 +774,10 @@ function CaseStudyMap3D({
 
     const nodeGroups: THREE.Group[] = [];
     const nodeRadius = features.length > 4 ? 2.65 : 2.25;
-    features.forEach((feature, index) => {
+    const sceneFeatures = studioScene ? [] : features;
+    sceneFeatures.forEach((feature, index) => {
       const angle = (index / features.length) * Math.PI * 2 - Math.PI / 2;
       const node = new THREE.Group();
-      const hotspot = studioScene
-        ? productStudio.hotspots[feature.id]
-        : undefined;
       if (caseId === "rendering-platform") {
         const studioPositions: [number, number, number][] = [
           [0, -0.5, 0],
@@ -807,8 +807,6 @@ function CaseStudyMap3D({
           [2.02, -0.16, -0.28],
         ];
         node.position.set(...deskPositions[index % deskPositions.length]);
-      } else if (hotspot) {
-        node.position.set(...hotspot.position);
       } else {
         node.position.set(
           Math.cos(angle) * nodeRadius,
@@ -856,7 +854,7 @@ function CaseStudyMap3D({
         node.add(createOfficeObject(index));
       } else {
         const sphere = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(hotspot ? 0.11 : 0.24, 2),
+          new THREE.IcosahedronGeometry(0.24, 2),
           new THREE.MeshStandardMaterial({
             color: "#90b95b",
             emissive: "#476a32",
@@ -870,7 +868,7 @@ function CaseStudyMap3D({
         node.add(sphere);
 
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(hotspot ? 0.17 : 0.35, 0.012, 6, 48),
+          new THREE.TorusGeometry(0.35, 0.012, 6, 48),
           new THREE.MeshBasicMaterial({
             color: "#9ac66d",
             transparent: true,
@@ -880,7 +878,6 @@ function CaseStudyMap3D({
         ring.userData.nodeRing = true;
         ring.rotation.x = Math.PI / 2.8;
         node.add(ring);
-        if (hotspot) node.userData.isStudioHotspot = true;
       }
 
       if (caseId === "homelane" || caseId === "geospatial") {
@@ -903,12 +900,11 @@ function CaseStudyMap3D({
         node.add(baseRing);
       }
 
-      const label = createLabel(hotspot?.label ?? feature.title, false);
+      const label = createLabel(feature.title, false);
       if (label) label.visible = false;
       if (label) {
-        label.position.y = hotspot
-          ? 0.33
-          : caseId === "geospatial"
+        label.position.y =
+          caseId === "geospatial"
             ? 1.85
             : caseId === "rendering-platform"
               ? 1.65
@@ -991,7 +987,6 @@ function CaseStudyMap3D({
     if (!isParis) {
       map.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
-        if (object.parent?.userData.isStudioHotspot) return;
         object.castShadow = true;
         object.receiveShadow = true;
       });
@@ -1109,11 +1104,31 @@ function CaseStudyMap3D({
     renderer.domElement.addEventListener("pointerdown", handlePointerDown);
     renderer.domElement.addEventListener("pointerup", handlePointerUp);
 
+    const projectedHotspot = new THREE.Vector3();
+    const positionHotspots = () => {
+      if (!studioScene) return;
+      camera.updateMatrixWorld();
+      for (const [id, { position }] of Object.entries(productStudio.hotspots)) {
+        const button = hotspotElements.current[id];
+        if (!button) continue;
+        projectedHotspot.set(...position).project(camera);
+        const visible =
+          Math.abs(projectedHotspot.x) < 0.96 &&
+          Math.abs(projectedHotspot.y) < 0.94 &&
+          Math.abs(projectedHotspot.z) <= 1;
+        button.style.visibility = visible ? "visible" : "hidden";
+        if (visible) {
+          button.style.left = `${(projectedHotspot.x + 1) * 50}%`;
+          button.style.top = `${(1 - projectedHotspot.y) * 50}%`;
+        }
+      }
+    };
     const resizeObserver = new ResizeObserver(() => {
       if (!mount.clientWidth || !mount.clientHeight) return;
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(mount.clientWidth, mount.clientHeight);
+      positionHotspots();
       renderer.render(scene, camera);
     });
     resizeObserver.observe(mount);
@@ -1140,6 +1155,7 @@ function CaseStudyMap3D({
         }
       }
       controls.update();
+      positionHotspots();
       renderer.render(scene, camera);
       if (!pausedRef.current && !reducedMotionRef.current) scheduleRender();
     };
@@ -1216,6 +1232,34 @@ function CaseStudyMap3D({
       ref={stageRef}
     >
       <div className="case-map-canvas-wrap" ref={mountRef}>
+        {caseId === "webgl-editor" && (
+          <div
+            className="studio-hotspots"
+            role="group"
+            aria-label="Inspect headphone details"
+          >
+            {Object.entries(productStudio.hotspots).map(
+              ([id, { label }], index) => (
+                <button
+                  key={id}
+                  ref={(button) => {
+                    hotspotElements.current[id] = button;
+                  }}
+                  className="studio-hotspot"
+                  type="button"
+                  aria-label={`Inspect ${label.toLowerCase()}`}
+                  aria-pressed={activeFeatureId === id}
+                  onClick={() => onFeatureSelect(id)}
+                >
+                  <span aria-hidden="true">{index + 1}</span>
+                  <span className="studio-tooltip" aria-hidden="true">
+                    {label}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
+        )}
         <div className="case-map-fallback" role="status">
           Interactive 3D system map is unavailable in this browser. Use the
           feature selectors below.
@@ -1239,81 +1283,23 @@ function CaseStudyMap3D({
         </span>
       )}
       {caseId === "webgl-editor" ? (
-        <div className="studio-controls">
-          <label>
-            Finish
-            <select
-              value={finishIndex}
-              onChange={(event) => {
-                const index = Number(event.target.value);
-                setFinishIndex(index);
-                studioActionsRef.current?.setFinish(index);
-                renderRequestRef.current?.();
-              }}
-            >
-              {productStudio.finishes.map(({ label }, index) => (
-                <option key={label} value={index}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Accessory
-            <select
-              value={accessoryIndex}
-              onChange={(event) => {
-                const index = Number(event.target.value);
-                setAccessoryIndex(index);
-                studioActionsRef.current?.setAccessory(index);
-                renderRequestRef.current?.();
-              }}
-            >
-              {productStudio.accessories.map(({ id, label }, index) => (
-                <option key={id} value={index}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Camera
-            <select
-              value={cameraIndex}
-              onChange={(event) => {
-                const index = Number(event.target.value);
-                setCameraIndex(index);
-                studioActionsRef.current?.setCamera(index);
-              }}
-            >
-              {productStudio.cameras.map(({ label }, index) => (
-                <option key={label} value={index}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Inspect
-            <select
-              value={activeFeatureId}
-              onChange={(event) => onFeatureSelect(event.target.value)}
-            >
-              {Object.entries(productStudio.hotspots).map(([id, { label }]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p aria-live="polite">
-            {
-              Object.entries(productStudio.hotspots).find(
-                ([id]) => id === activeFeatureId,
-              )?.[1].description
-            }
-          </p>
-        </div>
+        <ProductStudioControls
+          selections={studioSelections}
+          activeFeatureId={activeFeatureId}
+          onSelect={(tab, index) => {
+            const actions = studioActionsRef.current;
+            if (!actions) return;
+            setStudioSelections(([finish, accessory, camera]) => [
+              tab === 0 ? index : finish,
+              tab === 1 ? index : accessory,
+              tab === 2 ? index : camera,
+            ]);
+            [actions.setFinish, actions.setAccessory, actions.setCamera][tab](
+              index,
+            );
+            renderRequestRef.current?.();
+          }}
+        />
       ) : (
         <span className="case-map-hint">DRAG TO ROTATE · SELECT A FEATURE</span>
       )}

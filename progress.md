@@ -1,5 +1,11 @@
 # Portfolio progress
 
+## December 8, 2026
+
+- Gave all five 3D scenes specific titles, native fullscreen controls, and studio reflections, softer edge geometry, and more directional lighting.
+- Confirmed that both original public Overpass endpoints failed direct requests. Bundled an attributed OpenStreetMap core extract for Paris and gave the extrusions limestone facades and separate roof materials; the live outer layer remains optional.
+- Verified on port 5173 that each project shows its own scene title, fullscreen opens and closes, and Paris renders 557 detailed buildings. Type checking, lint, build, and all 16 tests passed.
+
 ## December 7, 2026
 
 - Redesigned the homepage around a rendering workflow diagram and a featured engineering case study. Kept the rendering platform generically named and used no company screenshots.

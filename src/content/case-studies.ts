@@ -23,6 +23,7 @@ export type CaseStudy = {
   outcomes: { value: string; label: string }[];
   outcomesAreProjected?: boolean;
   sourceUrl?: string;
+  sceneTitle: string;
   openingStory: {
     title: string;
     summary: string;
@@ -35,6 +36,7 @@ export type CaseStudy = {
 export const caseStudies: CaseStudy[] = [
   {
     id: "rendering-platform",
+    sceneTitle: "Virtual production studio",
     openingStory: {
       title: "How do you run Unreal sessions in parallel?",
       summary:
@@ -142,6 +144,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "webgl-editor",
+    sceneTitle: "WebGL authoring workspace",
     openingStory: {
       title: "What if artists could configure the web experience themselves?",
       summary:
@@ -228,6 +231,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "homelane",
+    sceneTitle: "Shared interior design scene",
     openingStory: {
       title: "How do you keep a designer and client in the same room remotely?",
       summary:
@@ -320,6 +324,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "geospatial",
+    sceneTitle: "Paris building model",
     openingStory: {
       title: "How do you keep a million-point city responsive?",
       summary:
@@ -394,6 +399,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "timesheet-ai",
+    sceneTitle: "Timesheet workflow in 3D",
     openingStory: {
       title: "How does a plain-language work note become a timesheet entry?",
       summary:

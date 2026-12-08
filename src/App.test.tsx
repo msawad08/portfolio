@@ -42,6 +42,7 @@ describe("portfolio homepage", () => {
       );
 
       expect(html).toContain(study.openingStory.title);
+      expect(html).toContain(`tabindex="-1">${study.sceneTitle}</h4>`);
       expect(html).toContain(`<h4>${feature?.title}</h4>`);
       for (const other of caseStudies.filter(({ id }) => id !== study.id)) {
         expect(html).not.toContain(other.openingStory.title);

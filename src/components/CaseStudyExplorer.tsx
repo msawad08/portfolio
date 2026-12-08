@@ -136,7 +136,7 @@ function CaseStudyExplorer({
           <div className="case-explorer-grid">
             <div className="case-architecture">
               <h4 className="mini-label" id="case-map-title" tabIndex={-1}>
-                Interactive 3D map
+                {activeCase.sceneTitle}
               </h4>
               <div ref={mapTriggerRef}>
                 {shouldLoadMap ? (

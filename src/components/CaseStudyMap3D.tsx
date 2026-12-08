@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import carModelUrl from "../assets/3d-models/low-poly_toyota_corolla_e80_sedan.glb?url";
 import cameraModelUrl from "../assets/3d-models/camera.glb?url";
 import eiffelModelUrl from "../assets/3d-models/Eiffel.glb?url";
@@ -29,7 +31,11 @@ function addBox(
   roughness = 0.72,
 ) {
   const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(...size),
+    new RoundedBoxGeometry(
+      ...size,
+      1,
+      Math.min(0.045, ...size.map((side) => side / 4)),
+    ),
     new THREE.MeshStandardMaterial({ color, roughness }),
   );
   mesh.position.set(...position);
@@ -185,13 +191,11 @@ function updateFeatureVisuals(map: THREE.Group, activeFeatureId: string) {
         );
         material.emissiveIntensity = active ? 0.45 : 0.12;
       }
-      if (
-        object.userData.cityBuilding &&
-        material instanceof THREE.MeshStandardMaterial
-      ) {
-        material.color.set(
-          active ? "#c3d39f" : String(object.userData.baseColor ?? "#b7aa91"),
-        );
+      if (object.userData.cityBuilding && Array.isArray(material)) {
+        const walls = material[1];
+        if (walls instanceof THREE.MeshStandardMaterial) {
+          walls.color.set(active ? "#c3d39f" : object.userData.baseColor);
+        }
       }
       if (
         object.userData.nodeSphere &&
@@ -330,7 +334,7 @@ function createSceneLightRig() {
       "#59655a",
     );
   }
-    rig.rotateY(60 * (Math.PI / 180));
+  rig.rotateY(60 * (Math.PI / 180));
 
   return rig;
 }
@@ -563,6 +567,9 @@ function CaseStudyMap3D({
   onFeatureSelect,
 }: CaseStudyMap3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
   const mapRef = useRef<THREE.Group | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const renderRequestRef = useRef<(() => void) | null>(null);
@@ -578,6 +585,26 @@ function CaseStudyMap3D({
   const prefersReducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  useEffect(() => {
+    const syncFullscreen = () =>
+      setIsFullscreen(document.fullscreenElement === stageRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    setFullscreenError(false);
+    try {
+      if (document.fullscreenElement === stage) await document.exitFullscreen();
+      else await stage.requestFullscreen();
+    } catch {
+      setFullscreenError(true);
+    }
+  };
 
   useEffect(() => {
     pausedRef.current = isPaused;
@@ -672,11 +699,22 @@ function CaseStudyMap3D({
           : 7.7,
     );
 
-    scene.add(new THREE.HemisphereLight("#e3efd7", "#1c241d", 2.2));
-    const keyLight = new THREE.DirectionalLight("#fff0d8", 3);
+    const studio = new RoomEnvironment();
+    const environmentGenerator = new THREE.PMREMGenerator(renderer);
+    const environment = environmentGenerator.fromScene(studio, 0.04, 0.1, 100, {
+      size: 128,
+    });
+    studio.dispose();
+    environmentGenerator.dispose();
+    scene.environment = environment.texture;
+    scene.environmentIntensity = caseId === "geospatial" ? 0.35 : 0.65;
+    scene.add(new THREE.HemisphereLight("#e5ecf8", "#5b4632", 1.2));
+    const keyLight = new THREE.DirectionalLight("#fff0d8", 2.6);
     keyLight.position.set(-4, 7, 6);
     scene.add(keyLight);
-    scene.add(new THREE.AmbientLight("#afc79e", 0.65));
+    const rimLight = new THREE.DirectionalLight("#cfddff", 1.05);
+    rimLight.position.set(4, 3, -5);
+    scene.add(rimLight);
 
     const map = new THREE.Group();
     scene.add(map);
@@ -875,7 +913,11 @@ function CaseStudyMap3D({
       if (label) label.visible = false;
       if (label) {
         label.position.y =
-          caseId === "geospatial" ? 1.85 : caseId === "rendering-platform" ? 1.65 : 1.35;
+          caseId === "geospatial"
+            ? 1.85
+            : caseId === "rendering-platform"
+              ? 1.65
+              : 1.35;
         node.userData.hoverLabel = label;
         node.add(label);
       }
@@ -954,7 +996,11 @@ function CaseStudyMap3D({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(
       0,
-      caseId === "geospatial" ? 0.05 : caseId === "rendering-platform" ? 0.05 : 0.55,
+      caseId === "geospatial"
+        ? 0.05
+        : caseId === "rendering-platform"
+          ? 0.05
+          : 0.55,
       0,
     );
     controls.enableDamping = true;
@@ -1125,13 +1171,14 @@ function CaseStudyMap3D({
         });
       });
       scene.clear();
+      environment.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, [caseId, caseTitle, features]);
 
   return (
-    <div className="case-map-stage">
+    <div className="case-map-stage" ref={stageRef}>
       <div className="case-map-canvas-wrap" ref={mountRef}>
         <div className="case-map-fallback" role="status">
           Interactive 3D system map is unavailable in this browser. Use the
@@ -1171,7 +1218,37 @@ function CaseStudyMap3D({
         <button type="button" onClick={() => controlsRef.current?.reset()}>
           Reset view
         </button>
+        <button
+          type="button"
+          className="case-map-fullscreen"
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          onClick={() => void toggleFullscreen()}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden="true"
+          >
+            <path
+              d={
+                isFullscreen
+                  ? "M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"
+                  : "M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"
+              }
+            />
+          </svg>
+        </button>
       </div>
+      {fullscreenError && (
+        <span className="case-map-data-status" role="status">
+          Fullscreen is unavailable in this browser view.
+        </span>
+      )}
     </div>
   );
 }

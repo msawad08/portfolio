@@ -134,7 +134,6 @@ function isCoordinate(value: unknown): value is { lat: number; lon: number } {
 function hasBuildingWayGeometry(value: unknown): value is OSMBuildingWay {
   return (
     isRecord(value) &&
-    value.type === "way" &&
     typeof value.id === "number" &&
     Number.isFinite(value.id) &&
     Array.isArray(value.geometry) &&
@@ -173,7 +172,7 @@ function hasBuildingCenter(value: unknown): value is OSMBuildingCenter {
 async function requestParisOverpassElements(query: string) {
   const endpoints = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
   ];
   const failures: string[] = [];
   for (const endpoint of endpoints) {
@@ -205,15 +204,28 @@ function requestParisBuildings(
   onLowDetailError: (error: unknown) => void,
 ): Promise<OSMBuildingWay[]> {
   const outerBounds = getParisTileBounds(projection, PARIS_TILE_RADIUS);
-  const coreBounds = getParisTileBounds(projection, PARIS_CORE_RADIUS);
-  const lowDetailQuery = `[out:json][timeout:25];way["building"](${outerBounds.south},${outerBounds.west},${outerBounds.north},${outerBounds.east});out tags center bb;`;
-  const detailedQuery = `[out:json][timeout:25];way["building"](${coreBounds.south},${coreBounds.west},${coreBounds.north},${coreBounds.east});out tags geom;`;
+  const lowDetailQuery = `[out:json][timeout:18];way["building"](${outerBounds.south},${outerBounds.west},${outerBounds.north},${outerBounds.east});out tags center;`;
   void requestParisOverpassElements(lowDetailQuery)
     .then((elements) => onLowDetail(elements.filter(hasBuildingCenter)))
     .catch(onLowDetailError);
-  return requestParisOverpassElements(detailedQuery).then((elements) =>
-    elements.filter(hasBuildingWayGeometry),
+  return loadParisCoreBuildings();
+}
+
+export async function loadParisCoreBuildings() {
+  const response = await fetch(
+    `${import.meta.env.BASE_URL}paris-core-buildings.json`,
   );
+  if (!response.ok)
+    throw new Error(`Paris footprint snapshot: HTTP ${response.status}.`);
+  const data: unknown = await response.json();
+  const buildings = Array.isArray(data)
+    ? data.filter(hasBuildingWayGeometry)
+    : [];
+  if (!buildings.length)
+    throw new Error(
+      "The Paris footprint snapshot contains no valid buildings.",
+    );
+  return buildings;
 }
 
 function calculateBuildingArea(points: THREE.Vector2[]) {
@@ -376,14 +388,20 @@ function createOSMBuilding(building: ProjectedBuilding, center: THREE.Vector2) {
       depth: height,
       bevelEnabled: false,
     }),
-    new THREE.MeshStandardMaterial({
-      color: "#b7aa91",
-      roughness: 0.84,
-    }),
+    [
+      new THREE.MeshStandardMaterial({
+        color: tags["roof:material"] === "tile" ? "#a56650" : "#697681",
+        roughness: 0.72,
+      }),
+      new THREE.MeshStandardMaterial({
+        color: ["#c7b69a", "#bbaa91", "#d6c6ab"][building.way.id % 3],
+        roughness: 0.9,
+      }),
+    ],
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.userData.cityBuilding = true;
-  mesh.userData.baseColor = "#b7aa91";
+  mesh.userData.baseColor = mesh.material[1].color.getHex();
   return mesh;
 }
 

@@ -446,6 +446,16 @@
     #141814 100%
   );
 }
+.case-map-stage:fullscreen {
+  display: flex;
+  max-width: none;
+  flex-direction: column;
+  margin: 0;
+}
+.case-map-stage:fullscreen .case-map-canvas-wrap {
+  min-height: 0;
+  flex: 1;
+}
 .case-map-canvas-wrap {
   position: relative;
   width: 100%;
@@ -637,6 +647,12 @@
 }
 .case-map-actions button:hover {
   color: var(--accent);
+}
+.case-map-actions .case-map-fullscreen {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
 }
 .case-map-actions > span {
   color: #85907f;

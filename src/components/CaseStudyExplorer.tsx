@@ -129,7 +129,10 @@ function CaseStudyExplorer({
               href="#case-map-title"
               onClick={() => selectFeature(openingStory.featureId)}
             >
-              Explore this decision in 3D <span aria-hidden="true">↓</span>
+              {activeCase.id === "webgl-editor"
+                ? "Try the product configurator"
+                : "Explore this decision in 3D"}{" "}
+              <span aria-hidden="true">↓</span>
             </a>
           </div>
 
@@ -148,6 +151,7 @@ function CaseStudyExplorer({
                     }
                   >
                     <CaseStudyMap3D
+                      key={activeCase.id === "webgl-editor" ? "studio" : "map"}
                       caseId={activeCase.id}
                       caseTitle={activeCase.title}
                       features={activeCase.features}

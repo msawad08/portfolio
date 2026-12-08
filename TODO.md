@@ -1,6 +1,6 @@
 # Portfolio backlog
 
-- [ ] Prototype a configurable WebGL product studio with swappable finishes, accessories, and camera shots. Use controls driven by one scene configuration to demonstrate the editor workflow.
+- [x] Prototype a configurable WebGL product studio with swappable finishes, accessories, camera shots, and inspection hotspots driven by one scene configuration.
 - [x] Bundle the outer Paris building layer so it loads without Overpass.
 
 - [ ] Show real footage from Timesheet AI: record one short end-to-end task, from entering a work log to reviewing the matched project and confirming the entry.

@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import carModelUrl from "../assets/3d-models/low-poly_toyota_corolla_e80_sedan.glb?url";
 import cameraModelUrl from "../assets/3d-models/camera.glb?url";
 import eiffelModelUrl from "../assets/3d-models/Eiffel.glb?url";
+import { createProductStudio, productStudio } from "./product-studio";
 import type { CaseStudyFeature } from "../content/case-studies";
 import {
   addParisBuildings,
@@ -355,25 +356,6 @@ function createOmniFeature(index: number) {
   return createPlatformRack();
 }
 
-function createEditorPlanet(index: number, active: boolean) {
-  const planet = new THREE.Group();
-  const colors = ["#c98764", "#78a9a2", "#d2b675", "#8393bd", "#b47782"];
-  const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.23 + (index % 2) * 0.06, 24, 18),
-    new THREE.MeshStandardMaterial({
-      color: active ? "#d3e69a" : colors[index % colors.length],
-      emissive: colors[index % colors.length],
-      emissiveIntensity: active ? 0.45 : 0.12,
-      roughness: 0.42,
-      metalness: 0.08,
-    }),
-  );
-  sphere.userData.featureSphere = true;
-  sphere.userData.baseColor = colors[index % colors.length];
-  planet.add(sphere);
-  return planet;
-}
-
 function addInteriorRoom(map: THREE.Group) {
   addWoodSurface(map, [7, 0.12, 4.2], [0, -0.62, 0], "#b59670");
   addBox(map, [7, 3.2, 0.1], [0, 0.95, -2.05], "#b9b09b");
@@ -605,6 +587,14 @@ function CaseStudyMap3D({
   const featureCallbackRef = useRef(onFeatureSelect);
   const activeFeatureRef = useRef(activeFeatureId);
   const [isPaused, setIsPaused] = useState(false);
+  const [finishIndex, setFinishIndex] = useState(0);
+  const [accessoryIndex, setAccessoryIndex] = useState(0);
+  const [cameraIndex, setCameraIndex] = useState(0);
+  const studioActionsRef = useRef<{
+    setFinish: (index: number) => void;
+    setAccessory: (index: number) => void;
+    setCamera: (index: number) => void;
+  } | null>(null);
   const [mapDataStatus, setMapDataStatus] = useState<{
     caseId: string;
     message: string;
@@ -636,10 +626,11 @@ function CaseStudyMap3D({
   useEffect(() => {
     pausedRef.current = isPaused;
     if (controlsRef.current) {
-      controlsRef.current.autoRotate = !isPaused && !reducedMotionRef.current;
+      controlsRef.current.autoRotate =
+        caseId !== "webgl-editor" && !isPaused && !reducedMotionRef.current;
       renderRequestRef.current?.();
     }
-  }, [isPaused]);
+  }, [caseId, isPaused]);
 
   useEffect(() => {
     featureCallbackRef.current = onFeatureSelect;
@@ -774,47 +765,19 @@ function CaseStudyMap3D({
       height: number;
       rotationY: number;
     }[] = [];
-    const orbitPivots: { group: THREE.Group; speed: number }[] = [];
-
-    if (caseId === "webgl-editor") {
-      const hub = new THREE.Mesh(
-        new THREE.SphereGeometry(0.5, 32, 24),
-        new THREE.MeshStandardMaterial({
-          color: "#e4bd70",
-          emissive: "#b77835",
-          emissiveIntensity: 1.2,
-          metalness: 0.1,
-          roughness: 0.42,
-        }),
-      );
-      hub.position.y = 0.55;
-      map.add(hub);
-      const sunLight = new THREE.PointLight("#f4c77c", 2.5, 8);
-      sunLight.position.copy(hub.position);
-      map.add(sunLight);
-      features.forEach((_, index) => {
-        const radius = 1.25 + index * 0.75;
-        const orbitPath = new THREE.Mesh(
-          new THREE.TorusGeometry(radius, 0.012, 6, 96),
-          new THREE.MeshBasicMaterial({
-            color: "#87977b",
-            transparent: true,
-            opacity: 0.38,
-            depthWrite: false,
-          }),
-        );
-        orbitPath.rotation.x = Math.PI / 2;
-        orbitPath.position.y = hub.position.y;
-        map.add(orbitPath);
-      });
-    }
+    const studioScene =
+      caseId === "webgl-editor" ? createProductStudio(map) : null;
+    studioScene?.setFinish(0);
+    studioScene?.setAccessory(0);
 
     const nodeGroups: THREE.Group[] = [];
     const nodeRadius = features.length > 4 ? 2.65 : 2.25;
     features.forEach((feature, index) => {
       const angle = (index / features.length) * Math.PI * 2 - Math.PI / 2;
       const node = new THREE.Group();
-      let nodeParent = map;
+      const hotspot = studioScene
+        ? productStudio.hotspots[feature.id]
+        : undefined;
       if (caseId === "rendering-platform") {
         const studioPositions: [number, number, number][] = [
           [0, -0.5, 0],
@@ -844,18 +807,8 @@ function CaseStudyMap3D({
           [2.02, -0.16, -0.28],
         ];
         node.position.set(...deskPositions[index % deskPositions.length]);
-      } else if (caseId === "webgl-editor") {
-        const orbitRadius = 1.25 + index * 0.75;
-        node.position.set(orbitRadius, 0, 0);
-        const pivot = new THREE.Group();
-        pivot.position.set(0, 0.55, 0);
-        pivot.rotation.y = angle;
-        map.add(pivot);
-        orbitPivots.push({
-          group: pivot,
-          speed: 0.46 / (1 + index * 0.32),
-        });
-        nodeParent = pivot;
+      } else if (hotspot) {
+        node.position.set(...hotspot.position);
       } else {
         node.position.set(
           Math.cos(angle) * nodeRadius,
@@ -901,13 +854,9 @@ function CaseStudyMap3D({
         node.userData.featureIndex = index;
       } else if (caseId === "timesheet-ai") {
         node.add(createOfficeObject(index));
-      } else if (caseId === "webgl-editor") {
-        node.add(
-          createEditorPlanet(index, feature.id === activeFeatureRef.current),
-        );
       } else {
         const sphere = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.24, 2),
+          new THREE.IcosahedronGeometry(hotspot ? 0.11 : 0.24, 2),
           new THREE.MeshStandardMaterial({
             color: "#90b95b",
             emissive: "#476a32",
@@ -921,7 +870,7 @@ function CaseStudyMap3D({
         node.add(sphere);
 
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.35, 0.012, 6, 48),
+          new THREE.TorusGeometry(hotspot ? 0.17 : 0.35, 0.012, 6, 48),
           new THREE.MeshBasicMaterial({
             color: "#9ac66d",
             transparent: true,
@@ -931,6 +880,7 @@ function CaseStudyMap3D({
         ring.userData.nodeRing = true;
         ring.rotation.x = Math.PI / 2.8;
         node.add(ring);
+        if (hotspot) node.userData.isStudioHotspot = true;
       }
 
       if (caseId === "homelane" || caseId === "geospatial") {
@@ -953,11 +903,12 @@ function CaseStudyMap3D({
         node.add(baseRing);
       }
 
-      const label = createLabel(feature.title, false);
+      const label = createLabel(hotspot?.label ?? feature.title, false);
       if (label) label.visible = false;
       if (label) {
-        label.position.y =
-          caseId === "geospatial"
+        label.position.y = hotspot
+          ? 0.33
+          : caseId === "geospatial"
             ? 1.85
             : caseId === "rendering-platform"
               ? 1.65
@@ -965,7 +916,7 @@ function CaseStudyMap3D({
         node.userData.hoverLabel = label;
         node.add(label);
       }
-      nodeParent.add(node);
+      map.add(node);
       nodeGroups.push(node);
     });
     if (parisProjection) {
@@ -1040,6 +991,7 @@ function CaseStudyMap3D({
     if (!isParis) {
       map.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
+        if (object.parent?.userData.isStudioHotspot) return;
         object.castShadow = true;
         object.receiveShadow = true;
       });
@@ -1064,7 +1016,9 @@ function CaseStudyMap3D({
         ? 7.5
         : parisCameraDistance
           ? parisCameraDistance * 0.82
-          : 6.5;
+          : studioScene
+            ? 2.8
+            : 6.5;
     controls.maxDistance =
       caseId === "rendering-platform"
         ? 11
@@ -1077,12 +1031,28 @@ function CaseStudyMap3D({
       "(prefers-reduced-motion: reduce)",
     ).matches;
     reducedMotionRef.current = reducedMotion;
-    controls.autoRotate = !reducedMotion && !pausedRef.current;
+    controls.autoRotate = !studioScene && !reducedMotion && !pausedRef.current;
     controls.autoRotateSpeed = 0.2;
     controls.listenToKeyEvents(renderer.domElement);
     controls.update();
     controls.saveState();
     controlsRef.current = controls;
+
+    if (studioScene) {
+      studioActionsRef.current = {
+        setFinish: studioScene.setFinish,
+        setAccessory: studioScene.setAccessory,
+        setCamera(index) {
+          const preset = productStudio.cameras[index];
+          camera.position.set(...preset.position);
+          controls.target.set(...preset.target);
+          controls.update();
+          controls.saveState();
+          renderRequestRef.current?.();
+        },
+      };
+      studioActionsRef.current.setCamera(0);
+    }
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -1169,15 +1139,6 @@ function CaseStudyMap3D({
           }
         }
       }
-      if (
-        caseId === "webgl-editor" &&
-        !pausedRef.current &&
-        !reducedMotionRef.current
-      ) {
-        orbitPivots.forEach(({ group, speed }) => {
-          group.rotation.y += delta * speed;
-        });
-      }
       controls.update();
       renderer.render(scene, camera);
       if (!pausedRef.current && !reducedMotionRef.current) scheduleRender();
@@ -1214,6 +1175,7 @@ function CaseStudyMap3D({
       controls.removeEventListener("change", scheduleRender);
       controls.dispose();
       controlsRef.current = null;
+      studioActionsRef.current = null;
       renderRequestRef.current = null;
       mapRef.current = null;
       reducedMotionRef.current = false;
@@ -1245,7 +1207,14 @@ function CaseStudyMap3D({
   }, [caseId, caseTitle, features]);
 
   return (
-    <div className="case-map-stage" ref={stageRef}>
+    <div
+      className={
+        caseId === "webgl-editor"
+          ? "case-map-stage product-studio"
+          : "case-map-stage"
+      }
+      ref={stageRef}
+    >
       <div className="case-map-canvas-wrap" ref={mountRef}>
         <div className="case-map-fallback" role="status">
           Interactive 3D system map is unavailable in this browser. Use the
@@ -1269,7 +1238,85 @@ function CaseStudyMap3D({
             : "Loading detailed core and low-detail outer buildings…"}
         </span>
       )}
-      <span className="case-map-hint">DRAG TO ROTATE · SELECT A FEATURE</span>
+      {caseId === "webgl-editor" ? (
+        <div className="studio-controls">
+          <label>
+            Finish
+            <select
+              value={finishIndex}
+              onChange={(event) => {
+                const index = Number(event.target.value);
+                setFinishIndex(index);
+                studioActionsRef.current?.setFinish(index);
+                renderRequestRef.current?.();
+              }}
+            >
+              {productStudio.finishes.map(({ label }, index) => (
+                <option key={label} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Accessory
+            <select
+              value={accessoryIndex}
+              onChange={(event) => {
+                const index = Number(event.target.value);
+                setAccessoryIndex(index);
+                studioActionsRef.current?.setAccessory(index);
+                renderRequestRef.current?.();
+              }}
+            >
+              {productStudio.accessories.map(({ id, label }, index) => (
+                <option key={id} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Camera
+            <select
+              value={cameraIndex}
+              onChange={(event) => {
+                const index = Number(event.target.value);
+                setCameraIndex(index);
+                studioActionsRef.current?.setCamera(index);
+              }}
+            >
+              {productStudio.cameras.map(({ label }, index) => (
+                <option key={label} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Inspect
+            <select
+              value={activeFeatureId}
+              onChange={(event) => onFeatureSelect(event.target.value)}
+            >
+              {Object.entries(productStudio.hotspots).map(([id, { label }]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p aria-live="polite">
+            {
+              Object.entries(productStudio.hotspots).find(
+                ([id]) => id === activeFeatureId,
+              )?.[1].description
+            }
+          </p>
+        </div>
+      ) : (
+        <span className="case-map-hint">DRAG TO ROTATE · SELECT A FEATURE</span>
+      )}
       <div className="case-map-actions">
         {prefersReducedMotion ? (
           <span>Animation paused for reduced motion</span>

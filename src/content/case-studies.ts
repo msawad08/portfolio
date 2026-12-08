@@ -144,7 +144,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "webgl-editor",
-    sceneTitle: "WebGL authoring workspace",
+    sceneTitle: "Product studio configurator",
     openingStory: {
       title: "What if artists could configure the web experience themselves?",
       summary:

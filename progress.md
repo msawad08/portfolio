@@ -6,6 +6,7 @@
 - Confirmed that both original public Overpass endpoints failed direct requests. Bundled an attributed OpenStreetMap core extract for Paris and gave the extrusions limestone facades and separate roof materials; the live outer layer remains optional.
 - Verified on port 5173 that each project shows its own scene title, fullscreen opens and closes, and Paris renders 557 detailed buildings. Type checking, lint, build, and all 16 tests passed.
 - Replaced the live outer Overpass feed with an OSM-derived snapshot across 72 outer tiles. Added moving key lights, shadow maps, and procedural wood grain. Verified all five scenes and both Paris layers (557 core and 2,777 outer buildings) on port 5173; type checking, lint, build, and all 17 tests passed.
+- Replaced the WebGL orbit demo with a configurable desk-lamp studio. Verified finish, accessory, and camera controls, linked canvas hotspots and inspection selection, fullscreen, and 320px layout on port 5173. Type checking, lint, build, and all 20 tests passed.
 
 ## December 7, 2026
 

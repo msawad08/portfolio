@@ -19,7 +19,7 @@ export type ParisMapProjection = {
 type ParisTileRequest = {
   x: number;
   y: number;
-  material: THREE.MeshBasicMaterial;
+  material: THREE.MeshStandardMaterial;
 };
 
 type OSMBuildingWay = {
@@ -84,32 +84,6 @@ function projectParisCoordinate(
   );
 }
 
-function tileToLongitude(tileX: number, zoom: number) {
-  return (tileX / 2 ** zoom) * 360 - 180;
-}
-
-function tileToLatitude(tileY: number, zoom: number) {
-  return (
-    (Math.atan(Math.sinh(Math.PI * (1 - (2 * tileY) / 2 ** zoom))) * 180) /
-    Math.PI
-  );
-}
-
-function getParisTileBounds(projection: ParisMapProjection, radius: number) {
-  return {
-    west: tileToLongitude(projection.centerTileX - radius, projection.tileZoom),
-    east: tileToLongitude(
-      projection.centerTileX + radius + 1,
-      projection.tileZoom,
-    ),
-    north: tileToLatitude(projection.centerTileY - radius, projection.tileZoom),
-    south: tileToLatitude(
-      projection.centerTileY + radius + 1,
-      projection.tileZoom,
-    ),
-  };
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -146,7 +120,6 @@ function hasBuildingWayGeometry(value: unknown): value is OSMBuildingWay {
 function hasBuildingCenter(value: unknown): value is OSMBuildingCenter {
   if (
     !isRecord(value) ||
-    value.type !== "way" ||
     typeof value.id !== "number" ||
     !Number.isFinite(value.id) ||
     !isCoordinate(value.center) ||
@@ -169,63 +142,28 @@ function hasBuildingCenter(value: unknown): value is OSMBuildingCenter {
   );
 }
 
-async function requestParisOverpassElements(query: string) {
-  const endpoints = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
-  ];
-  const failures: string[] = [];
-  for (const endpoint of endpoints) {
-    try {
-      const response = await fetch(
-        `${endpoint}?data=${encodeURIComponent(query)}`,
-        { signal: AbortSignal.timeout(25000) },
-      );
-      if (!response.ok) {
-        throw new Error(`Overpass returned HTTP ${response.status}.`);
-      }
-      const data: unknown = await response.json();
-      if (!isRecord(data) || !Array.isArray(data.elements)) {
-        throw new Error("Overpass returned an invalid building response.");
-      }
-      return data.elements;
-    } catch (error) {
-      failures.push(
-        `${endpoint}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-  throw new Error(failures.join(" "));
-}
-
-function requestParisBuildings(
-  projection: ParisMapProjection,
-  onLowDetail: (buildings: OSMBuildingCenter[]) => void,
-  onLowDetailError: (error: unknown) => void,
-): Promise<OSMBuildingWay[]> {
-  const outerBounds = getParisTileBounds(projection, PARIS_TILE_RADIUS);
-  const lowDetailQuery = `[out:json][timeout:18];way["building"](${outerBounds.south},${outerBounds.west},${outerBounds.north},${outerBounds.east});out tags center;`;
-  void requestParisOverpassElements(lowDetailQuery)
-    .then((elements) => onLowDetail(elements.filter(hasBuildingCenter)))
-    .catch(onLowDetailError);
-  return loadParisCoreBuildings();
-}
-
-export async function loadParisCoreBuildings() {
+async function loadParisBuildings<T>(
+  layer: "core" | "outer",
+  isBuilding: (value: unknown) => value is T,
+) {
   const response = await fetch(
-    `${import.meta.env.BASE_URL}paris-core-buildings.json`,
+    `${import.meta.env.BASE_URL}paris-${layer}-buildings.json`,
   );
   if (!response.ok)
-    throw new Error(`Paris footprint snapshot: HTTP ${response.status}.`);
+    throw new Error(`Paris ${layer} snapshot: HTTP ${response.status}.`);
   const data: unknown = await response.json();
-  const buildings = Array.isArray(data)
-    ? data.filter(hasBuildingWayGeometry)
-    : [];
+  const buildings = Array.isArray(data) ? data.filter(isBuilding) : [];
   if (!buildings.length)
-    throw new Error(
-      "The Paris footprint snapshot contains no valid buildings.",
-    );
+    throw new Error(`The Paris ${layer} snapshot contains no valid buildings.`);
   return buildings;
+}
+
+export function loadParisCoreBuildings() {
+  return loadParisBuildings("core", hasBuildingWayGeometry);
+}
+
+export function loadParisOuterBuildings() {
+  return loadParisBuildings("outer", hasBuildingCenter);
 }
 
 function calculateBuildingArea(points: THREE.Vector2[]) {
@@ -400,6 +338,8 @@ function createOSMBuilding(building: ProjectedBuilding, center: THREE.Vector2) {
     ],
   );
   mesh.rotation.x = -Math.PI / 2;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   mesh.userData.cityBuilding = true;
   mesh.userData.baseColor = mesh.material[1].color.getHex();
   return mesh;
@@ -481,6 +421,7 @@ export function addParisBuildings(
         transform.updateMatrix();
         instances.setMatrixAt(index, transform.matrix);
       });
+      instances.receiveShadow = true;
       instances.instanceMatrix.needsUpdate = true;
       cityBuildings.add(instances);
       map.add(cityBuildings);
@@ -495,11 +436,11 @@ export function addParisBuildings(
     reportStatus();
   };
 
-  void requestParisBuildings(
-    projection,
-    addLowDetailBuildings,
-    handleLowDetailError,
-  )
+  void loadParisOuterBuildings()
+    .then(addLowDetailBuildings)
+    .catch(handleLowDetailError);
+
+  void loadParisCoreBuildings()
     .then((ways) => {
       if (map.userData.disposed) return;
       const buildings = projectBuildingWays(ways, projection);
@@ -569,11 +510,16 @@ export function addParisCity(map: THREE.Group) {
       column <= PARIS_TILE_RADIUS;
       column += 1
     ) {
-      const material = new THREE.MeshBasicMaterial({ color: "#d2d3c6" });
+      const material = new THREE.MeshStandardMaterial({
+        color: "#d2d3c6",
+        roughness: 1,
+        envMapIntensity: 0.05,
+      });
       const tile = new THREE.Mesh(
         new THREE.PlaneGeometry(tileSize, tileSize),
         material,
       );
+      tile.receiveShadow = true;
       tile.rotation.x = -Math.PI / 2;
       tile.position.set(column * tileSize, -0.625, row * tileSize);
       tiles.add(tile);

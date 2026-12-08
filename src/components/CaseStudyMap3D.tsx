@@ -375,7 +375,7 @@ function createEditorPlanet(index: number, active: boolean) {
 }
 
 function addInteriorRoom(map: THREE.Group) {
-  addBox(map, [7, 0.12, 4.2], [0, -0.62, 0], "#685c4b");
+  addWoodSurface(map, [7, 0.12, 4.2], [0, -0.62, 0], "#b59670");
   addBox(map, [7, 3.2, 0.1], [0, 0.95, -2.05], "#b9b09b");
   addBox(map, [0.1, 3.2, 4.2], [-3.45, 0.95, 0], "#928b78");
   addBox(map, [0.1, 3.2, 4.2], [3.45, 0.95, 0], "#928b78");
@@ -383,12 +383,39 @@ function addInteriorRoom(map: THREE.Group) {
 }
 
 function addOfficeDesk(map: THREE.Group) {
-  addBox(map, [5.4, 0.18, 2.5], [0, -0.25, 0], "#554b40");
+  addWoodSurface(map, [5.4, 0.18, 2.5], [0, -0.25, 0], "#98704c");
   for (const x of [-2.35, 2.35]) {
     for (const z of [-0.9, 0.9]) {
       addBox(map, [0.14, 1.7, 0.14], [x, -1.1, z], "#383c39");
     }
   }
+}
+
+function addWoodSurface(
+  parent: THREE.Group,
+  size: [number, number, number],
+  position: [number, number, number],
+  color: string,
+) {
+  const wood = addBox(parent, size, position, color, 0.54);
+  const width = 256;
+  const height = 128;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const grain = Math.sin(y * 1.3 + Math.sin(x * 0.045 + y * 0.025) * 1.7);
+      const fibers = Math.cos(y * 3.2 + Math.sin(x * 0.11) * 0.7);
+      const shade = Math.round(223 + grain * 16 + fibers * 8);
+      pixels.set([shade, shade, shade, 255], (y * width + x) * 4);
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, width, height);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  wood.material.map = texture;
 }
 
 function createOfficeObject(index: number) {
@@ -646,6 +673,9 @@ function CaseStudyMap3D({
     );
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.className = "case-map-canvas";
     renderer.domElement.tabIndex = 0;
     renderer.domElement.setAttribute(
@@ -707,10 +737,24 @@ function CaseStudyMap3D({
     studio.dispose();
     environmentGenerator.dispose();
     scene.environment = environment.texture;
-    scene.environmentIntensity = caseId === "geospatial" ? 0.35 : 0.65;
-    scene.add(new THREE.HemisphereLight("#e5ecf8", "#5b4632", 1.2));
-    const keyLight = new THREE.DirectionalLight("#fff0d8", 2.6);
+    const isParis = caseId === "geospatial";
+    scene.environmentIntensity = isParis ? 0.32 : 0.6;
+    scene.add(new THREE.HemisphereLight("#e5ecf8", "#65574b", 0.72));
+    const keyLight = new THREE.DirectionalLight("#fff0d8", 3.2);
     keyLight.position.set(-4, 7, 6);
+    keyLight.castShadow = true;
+    const shadowSize = lowPowerDisplay || isParis ? 1024 : 2048;
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
+    const shadowExtent = isParis ? 16 : 5.5;
+    const shadowCamera = keyLight.shadow.camera;
+    shadowCamera.left = shadowCamera.bottom = -shadowExtent;
+    shadowCamera.right = shadowCamera.top = shadowExtent;
+    shadowCamera.far = isParis ? 70 : 28;
+    keyLight.shadow.normalBias = isParis ? 0.025 : 0.012;
+    keyLight.shadow.bias = -0.00025;
+    keyLight.shadow.radius = 2.5;
+    keyLight.shadow.autoUpdate = !isParis;
+    keyLight.shadow.needsUpdate = true;
     scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight("#cfddff", 1.05);
     rimLight.position.set(4, 3, -5);
@@ -934,6 +978,7 @@ function CaseStudyMap3D({
         updateFeatureVisuals,
         () => renderRequestRef.current?.(),
         (message) => {
+          keyLight.shadow.needsUpdate = true;
           setMapDataStatus({ caseId, message });
           updateFeatureVisuals(map, activeFeatureRef.current);
           renderRequestRef.current?.();
@@ -985,12 +1030,20 @@ function CaseStudyMap3D({
             child.receiveShadow = true;
           });
           parent.add(fittedModel);
+          keyLight.shadow.needsUpdate = true;
           renderRequestRef.current?.();
         })
         .catch((error: unknown) => {
           console.error(`Unable to load 3D model: ${url}`, error);
         });
     });
+    if (!isParis) {
+      map.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        object.castShadow = true;
+        object.receiveShadow = true;
+      });
+    }
     updateFeatureVisuals(map, activeFeatureRef.current);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -1097,12 +1150,25 @@ function CaseStudyMap3D({
 
     let animationFrame = 0;
     let previousFrameTime = 0;
+    let lightingTime = 0;
+    let lastParisShadowUpdate = 0;
     const render = (timestamp: number) => {
       animationFrame = 0;
       const delta = previousFrameTime
         ? Math.min((timestamp - previousFrameTime) / 1000, 0.05)
         : 0;
       previousFrameTime = timestamp;
+      if (!pausedRef.current && !reducedMotionRef.current) {
+        lightingTime += delta;
+        if (!isParis || lightingTime - lastParisShadowUpdate >= 0.15) {
+          keyLight.position.x = -4 + Math.sin(lightingTime * 0.45) * 2.3;
+          keyLight.position.z = 6 + Math.sin(lightingTime * 0.33) * 1.2;
+          if (isParis) {
+            keyLight.shadow.needsUpdate = true;
+            lastParisShadowUpdate = lightingTime;
+          }
+        }
+      }
       if (
         caseId === "webgl-editor" &&
         !pausedRef.current &&
@@ -1171,6 +1237,7 @@ function CaseStudyMap3D({
         });
       });
       scene.clear();
+      keyLight.shadow.dispose();
       environment.dispose();
       renderer.dispose();
       renderer.domElement.remove();

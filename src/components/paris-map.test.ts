@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadParisCoreBuildings } from "./paris-map";
+import { loadParisCoreBuildings, loadParisOuterBuildings } from "./paris-map";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,5 +44,24 @@ describe("Paris building snapshot", () => {
       vi.fn().mockResolvedValue(new Response(null, { status: 404 })),
     );
     await expect(loadParisCoreBuildings()).rejects.toThrow("HTTP 404");
+  });
+
+  it("loads outer buildings locally and rejects malformed bounds", async () => {
+    const building = {
+      id: 2,
+      center: { lat: 48.86, lon: 2.32 },
+      bounds: { minlat: 48.85, maxlat: 48.87, minlon: 2.31, maxlon: 2.33 },
+    };
+    const request = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json([building, { ...building, bounds: { minlat: 48.85 } }]),
+      );
+    vi.stubGlobal("fetch", request);
+
+    await expect(loadParisOuterBuildings()).resolves.toEqual([building]);
+    expect(request).toHaveBeenCalledWith(
+      `${import.meta.env.BASE_URL}paris-outer-buildings.json`,
+    );
   });
 });
